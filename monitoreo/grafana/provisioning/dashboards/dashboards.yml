@@ -1,0 +1,13 @@
+# Proveedor de dashboards: Grafana carga todos los JSON de la carpeta montada
+# y los ubica en la carpeta "Andys Motors - EFT".
+apiVersion: 1
+
+providers:
+  - name: andys-motors
+    folder: "Andys Motors - EFT"
+    type: file
+    disableDeletion: true          # nadie borra un dashboard de producción por error
+    updateIntervalSeconds: 30      # si se cambia un JSON, se recarga solo
+    allowUiUpdates: true           # permite ajustar en la UI y luego exportar
+    options:
+      path: /var/lib/grafana/dashboards

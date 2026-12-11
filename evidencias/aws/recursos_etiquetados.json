@@ -1,0 +1,13 @@
+[
+  "arn:aws:cloudwatch:us-east-1:560282558378:alarm:AndysMotors-ALTA-Pagos-LatenciaSobreSLO",
+  "arn:aws:cloudwatch::560282558378:dashboard/AndysMotors-Incidente-Unificado",
+  "arn:aws:cloudwatch:us-east-1:560282558378:alarm:AndysMotors-CRITICA-Pagos-TasaFallidos",
+  "arn:aws:ec2:us-east-1:560282558378:instance/i-0210df817188edbea",
+  "arn:aws:sns:us-east-1:560282558378:andys-soporte-incidentes",
+  "arn:aws:ec2:us-east-1:560282558378:volume/vol-05730442a26a2842c",
+  "arn:aws:cloudwatch:us-east-1:560282558378:alarm:AndysMotors-CRITICA-CRM-OportunidadesSinCliente",
+  "arn:aws:ec2:us-east-1:560282558378:security-group/sg-09b483fbc0e6ec7e1",
+  "arn:aws:cloudwatch:us-east-1:560282558378:alarm:AndysMotors-CRITICA-Agenda-AgendamientosNoGuardados",
+  "arn:aws:ec2:us-east-1:560282558378:network-interface/eni-0d1520b22aced9b68",
+  "arn:aws:logs:us-east-1:560282558378:log-group:/andysmotors/plataformas"
+]

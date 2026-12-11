@@ -1,0 +1,7 @@
+# Secretos y archivos locales: nunca al repositorio
+.env
+*.pem
+*.key
+__pycache__/
+# Bitácoras de pruebas descartadas (la definitiva se copia a evidencias/)
+tmp/

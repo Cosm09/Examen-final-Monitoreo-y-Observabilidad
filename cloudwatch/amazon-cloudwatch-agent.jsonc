@@ -1,0 +1,95 @@
+// =============================================================================
+//  CloudWatch Agent - Andys Motors (EFT ADY1103)
+//  Archivo FUENTE comentado (.jsonc). El agente no acepta comentarios, por eso
+//  instalar-agente.sh los quita y genera el JSON real en
+//  /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+// =============================================================================
+{
+  "agent": {
+    // Recolecta cada 60 s: resolución estándar. La alta resolución (1 s) cuesta
+    // más y para detectar en minutos no la necesitamos.
+    "metrics_collection_interval": 60,
+    // root para poder leer /var/log/andysmotors (lo escriben los contenedores)
+    "run_as_user": "root",
+    // Región del Learner Lab
+    "region": "us-east-1"
+  },
+
+  "logs": {
+    // AC-4: centralizar. Los 6 archivos JSON van a UN Log Group, con UN Log
+    // Stream por plataforma (así Logs Insights filtra por @logStream).
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            // Sitio web público
+            "file_path": "/var/log/andysmotors/web.log",
+            "log_group_name": "/andysmotors/plataformas",
+            "log_stream_name": "web",
+            // Retención 30 días: un grupo que nunca expira es un hallazgo de
+            // costo. 30 días cubren un post-mortem y el cierre mensual del SLO.
+            "retention_in_days": 30
+          },
+          {
+            // Stock de vehículos
+            "file_path": "/var/log/andysmotors/stock.log",
+            "log_group_name": "/andysmotors/plataformas",
+            "log_stream_name": "stock",
+            "retention_in_days": 30
+          },
+          {
+            // Agenda: origen de "agendamiento descartado sin persistir" (AC-5)
+            "file_path": "/var/log/andysmotors/agenda.log",
+            "log_group_name": "/andysmotors/plataformas",
+            "log_stream_name": "agenda",
+            "retention_in_days": 30
+          },
+          {
+            // CRM: origen de "oportunidad creada sin cliente asociado"
+            "file_path": "/var/log/andysmotors/crm.log",
+            "log_group_name": "/andysmotors/plataformas",
+            "log_stream_name": "crm",
+            "retention_in_days": 30
+          },
+          {
+            // Pagos: status 402/502 y duracion_ms de cada pago
+            "file_path": "/var/log/andysmotors/pagos.log",
+            "log_group_name": "/andysmotors/plataformas",
+            "log_stream_name": "pagos",
+            "retention_in_days": 30
+          },
+          {
+            // Proveedor externo de pagos (simulado)
+            "file_path": "/var/log/andysmotors/gateway.log",
+            "log_group_name": "/andysmotors/plataformas",
+            "log_stream_name": "gateway",
+            "retention_in_days": 30
+          }
+        ]
+      }
+    }
+  },
+
+  "metrics": {
+    // Solo 2 métricas de SO que EC2 NO entrega por defecto (RAM y disco).
+    // CPU y red ya vienen gratis en AWS/EC2. Cada métrica personalizada cuesta
+    // 0,30 USD/mes: se recolecta lo mínimo necesario (criterio FinOps).
+    "namespace": "CWAgent",
+    "append_dimensions": {
+      // Dimensión InstanceId para cruzar con AWS/EC2 en el dashboard
+      "InstanceId": "${aws:InstanceId}"
+    },
+    "metrics_collected": {
+      "mem": {
+        "measurement": ["mem_used_percent"]
+      },
+      "disk": {
+        "measurement": ["used_percent"],
+        // Solo el disco raíz; se ignoran las capas overlay de Docker
+        "resources": ["/"],
+        "drop_device": true,
+        "ignore_file_system_types": ["overlay", "tmpfs", "devtmpfs"]
+      }
+    }
+  }
+}

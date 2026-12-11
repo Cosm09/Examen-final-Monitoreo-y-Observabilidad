@@ -1,0 +1,158 @@
+# =============================================================================
+#  Reglas de alerta - Andys Motors
+#
+#  Criterio general: cada umbral se deriva de un SLO/SLA del post-mortem
+#  (sección 2.3) o de un parámetro del rubro (sección 4.2). El "for:" es la
+#  tolerancia a fallas: cuánto tiempo debe sostenerse la condición antes de
+#  alertar, para no despertar a nadie por un pico de 15 segundos.
+#
+#  Severidades:
+#   critica  -> el negocio está perdiendo dinero ahora (pagina a soporte)
+#   alta     -> se rompe un SLO técnico; si sigue, se rompe el SLA
+#   aviso    -> degradación temprana, revisar en horario
+#
+#  Las alertas se ven en Prometheus (Alerts) y en Grafana (serie ALERTS). La
+#  notificación automática a soporte se hace con CloudWatch + SNS (AC-5).
+# =============================================================================
+
+groups:
+  - name: andys_negocio
+    rules:
+
+      # --- AC-5 en Prometheus: la falla "silenciosa" de Agenda ---------------
+      # SLO éxito de negocio >= 99 %, SLA >= 98 %. Se alerta bajo el SLA.
+      # for: 2m => la condición debe verse en 8 evaluaciones seguidas.
+      # Con el tráfico de la campaña (1,75 agendamientos/min perdidos en el
+      # post-mortem), 2 minutos significan ~4 agendamientos (~CLP 1,1 M) en
+      # vez de 486 (CLP 136 M).
+      - alert: AgendaNoPersisteAgendamientos
+        expr: andys:agenda_exito:ratio_rate5m < 0.98 and andys:agendamientos_solicitados:rate5m > 0
+        for: 2m
+        labels:
+          severidad: critica
+          plataforma: agenda
+          slo: exito_negocio
+        annotations:
+          resumen: "Agenda confirma visitas que NO se guardan"
+          descripcion: "Solo {{ $value | humanizePercentage }} de los agendamientos solicitados se confirmó en la BD (SLA >= 98 %)."
+
+      # --- CRM huérfano ------------------------------------------------------
+      # En operación normal el 100 % de las oportunidades queda vinculada.
+      # Bajo 95 % sostenido 3 min ya no es ruido: es un proceso apagado.
+      - alert: CRMOportunidadesSinCliente
+        expr: andys:crm_vinculacion:ratio_rate5m < 0.95
+        for: 3m
+        labels:
+          severidad: critica
+          plataforma: crm
+        annotations:
+          resumen: "Oportunidades del CRM sin cliente asociado"
+          descripcion: "Solo {{ $value | humanizePercentage }} de las oportunidades quedó vinculada."
+
+      # --- Pagos rechazados --------------------------------------------------
+      # Normal del rubro: 4 % de rechazo (+ ~1 % de error del proveedor).
+      # 10 % = 2,5 veces lo normal; sostenido 3 min descarta rachas al azar.
+      - alert: PagosFallidosSobreNormal
+        expr: andys:pagos_fallidos:ratio_rate5m > 0.10
+        for: 3m
+        labels:
+          severidad: critica
+          plataforma: pagos
+        annotations:
+          resumen: "Tasa de pagos fallidos sobre lo normal"
+          descripcion: "{{ $value | humanizePercentage }} de los pagos falla (normal 4 %)."
+
+      # --- Alerta FINANCIERA: traduce todo a pesos ---------------------------
+      # Umbral: CLP 100.000 por minuto (= un agendamiento perdido cada ~3 min).
+      # Es la alerta que permite escalar a la gerencia en su idioma.
+      - alert: PerdidaEstimadaAlta
+        expr: andys:perdida_total_clp:rate1m > 100000
+        for: 2m
+        labels:
+          severidad: critica
+          audiencia: gerencia
+        annotations:
+          resumen: "Pérdida estimada sobre CLP 100.000/min"
+          descripcion: "Se están perdiendo ~CLP {{ $value | printf \"%.0f\" }} por minuto."
+
+  - name: andys_tecnicas
+    rules:
+
+      # --- Latencia: SLO p95 <= 2 s ------------------------------------------
+      - alert: LatenciaP95SobreSLO
+        expr: andys:latencia_p95:segundos5m{servicio=~"stock|agenda|crm|pagos|web"} > 2
+        for: 3m
+        labels:
+          severidad: alta
+        annotations:
+          resumen: "p95 de {{ $labels.servicio }} sobre el SLO de 2 s"
+          descripcion: "p95 = {{ $value | humanizeDuration }}. Si supera 3 s se incumple el SLA."
+
+      # --- Proveedor externo lento (aísla la causa: no es nuestra CPU) -------
+      # Normal: 80-400 ms. Sobre 1,5 s el pago completo ya no cabe en 2 s.
+      - alert: ProveedorPagosLento
+        expr: andys:dependencia_latencia_p95:segundos5m{destino="gateway-externo"} > 1.5
+        for: 2m
+        labels:
+          severidad: alta
+          plataforma: pagos
+          tercero: "si"
+        annotations:
+          resumen: "El proveedor externo de pagos está lento"
+          descripcion: "p95 del proveedor = {{ $value | humanizeDuration }} (normal < 0,4 s)."
+
+      # --- Disponibilidad: SLO >= 99,5 % -------------------------------------
+      # Se excluyen pagos y gateway: sus 5xx vienen casi siempre del proveedor
+      # externo, que tiene ~1 % de errores aun en operación normal. Con ~9
+      # pagos por minuto, ese 1 % deja la disponibilidad de pagos bajo 99,5 %
+      # casi siempre y la alerta sonaría todo el día (ruido). Los pagos quedan
+      # cubiertos por PagosFallidosSobreNormal, que usa la línea base del rubro.
+      # Hallazgo para la gerencia: el proveedor por sí solo consume el
+      # presupuesto de error de Pagos; hay que negociar su SLA.
+      - alert: DisponibilidadBajoSLO
+        expr: andys:disponibilidad:ratio_rate5m{servicio!~"pagos|gateway"} < 0.995 and andys:http_peticiones:rate5m > 0.05
+        for: 5m
+        labels:
+          severidad: alta
+        annotations:
+          resumen: "Disponibilidad de {{ $labels.servicio }} bajo 99,5 %"
+          descripcion: "Disponibilidad = {{ $value | humanizePercentage }}."
+
+      # --- Target caído: Prometheus no puede leer una plataforma -------------
+      - alert: TargetCaido
+        expr: up == 0
+        for: 1m
+        labels:
+          severidad: alta
+        annotations:
+          resumen: "{{ $labels.job }} / {{ $labels.instance }} no responde al scrape"
+
+  - name: andys_infraestructura
+    rules:
+      # CPU de la EC2. Se mantiene, pero a 85 % (no 80 %) y con for: 10m:
+      # el post-mortem mostró que la CPU NO era el problema (máx. 46 %).
+      - alert: CPUAltaEC2
+        expr: 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 85
+        for: 10m
+        labels:
+          severidad: aviso
+        annotations:
+          resumen: "CPU de la EC2 sobre 85 % por 10 min"
+
+      # Memoria: con 11 contenedores en 4 GB, quedarse sin RAM tumba todo.
+      - alert: MemoriaDisponibleBaja
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 5m
+        labels:
+          severidad: alta
+        annotations:
+          resumen: "Menos de 10 % de memoria disponible en la EC2"
+
+      # Disco: predice si se llenará en 24 h (logs + TSDB crecen).
+      - alert: DiscoSeLlenaEn24h
+        expr: predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[1h], 24 * 3600) < 0
+        for: 15m
+        labels:
+          severidad: aviso
+        annotations:
+          resumen: "El disco raíz se llenará en menos de 24 h al ritmo actual"

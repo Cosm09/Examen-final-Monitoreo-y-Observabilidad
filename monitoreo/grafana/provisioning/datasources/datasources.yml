@@ -1,0 +1,29 @@
+# Datasources de Grafana aprovisionados como código (IL 2.1: configuración de
+# fuentes de origen). Al levantar el contenedor ya existen, con UID fijo para
+# que los dashboards JSON los referencien sin depender de IDs aleatorios.
+apiVersion: 1
+
+datasources:
+  # Fuente principal: Prometheus en la misma red Docker (nombre del servicio).
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy                 # Grafana consulta desde el servidor, no el navegador
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 15s           # = scrape_interval: $__rate_interval queda bien calculado
+      httpMethod: POST            # consultas largas de PromQL no chocan con el límite de URL
+    editable: false
+
+  # Fuente secundaria: CloudWatch, para mostrar en Grafana la ingesta de logs
+  # (costo) y la métrica personalizada de negocio. Usa las credenciales del
+  # perfil de la instancia (LabInstanceProfile / LabRole): no hay llaves en
+  # el repositorio.
+  - name: CloudWatch
+    uid: cloudwatch
+    type: cloudwatch
+    jsonData:
+      authType: default           # cadena de credenciales por defecto => rol de la EC2
+      defaultRegion: us-east-1
+    editable: false

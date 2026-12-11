@@ -1,0 +1,11 @@
+[
+  {"Timestamp": "2026-12-10T22:18:02Z", "AlarmName": "AndysMotors-CRITICA-Agenda-AgendamientosNoGuardados", "HistorySummary": "Alarm updated from OK to ALARM", "Datapoints": "33 (22:16), 20 (22:17)"},
+  {"Timestamp": "2026-12-10T22:34:11Z", "AlarmName": "AndysMotors-ALTA-Pagos-LatenciaSobreSLO", "HistorySummary": "Alarm updated from OK to ALARM", "Datapoints": "6394 ms (22:31), 5810 ms (22:32), 6212 ms (22:33)"},
+  {"Timestamp": "2026-12-10T22:38:34Z", "AlarmName": "AndysMotors-CRITICA-CRM-OportunidadesSinCliente", "HistorySummary": "Alarm updated from OK to ALARM", "Datapoints": "31 (22:35), 111 (22:36), 125 (22:37)"},
+  {"Timestamp": "2026-12-10T22:46:59Z", "AlarmName": "AndysMotors-CRITICA-Pagos-TasaFallidos", "HistorySummary": "Alarm updated from OK to ALARM", "Datapoints": "18,2 % (22:36-22:41), 41,9 % (22:41-22:46)"},
+  {"Timestamp": "2026-12-10T22:56:11Z", "AlarmName": "AndysMotors-ALTA-Pagos-LatenciaSobreSLO", "HistorySummary": "Alarm updated from ALARM to OK", "Datapoints": "370 ms (22:55)"},
+  {"Timestamp": "2026-12-10T23:01:34Z", "AlarmName": "AndysMotors-CRITICA-CRM-OportunidadesSinCliente", "HistorySummary": "Alarm updated from ALARM to OK", "Datapoints": "0 (23:00)"},
+  {"Timestamp": "2026-12-10T23:02:59Z", "AlarmName": "AndysMotors-CRITICA-Pagos-TasaFallidos", "HistorySummary": "Alarm updated from ALARM to OK", "Datapoints": "6,0 % (22:57-23:02)"},
+  {"Timestamp": "2026-12-10T23:04:02Z", "AlarmName": "AndysMotors-CRITICA-Agenda-AgendamientosNoGuardados", "HistorySummary": "Alarm updated from ALARM to OK", "Datapoints": "0 (23:03)"},
+  {"Timestamp": "2026-12-10T23:09:02Z", "AlarmName": "AndysMotors-CRITICA-Agenda-AgendamientosNoGuardados", "HistorySummary": "Alarm updated from OK to ALARM (prueba SNS)", "Datapoints": "22 (23:07), 26 (23:08)"}
+]

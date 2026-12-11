@@ -1,0 +1,118 @@
+# =============================================================================
+#  Stack de observabilidad de Andys Motors (EFT ADY1103)
+#  Prometheus + Grafana + node_exporter, en la MISMA instancia EC2 que el
+#  entorno del caso (arquitectura de una sola instancia, t3.medium).
+#
+#  Uso (desde esta carpeta, con el entorno del caso ya levantado):
+#     docker compose up -d
+#     docker compose ps
+#
+#  Decisión de red (la pide explícitamente el encargo, sección 4.2):
+#   - Prometheus y Grafana se conectan a la red Docker del caso ("demo_andys").
+#     Así Prometheus alcanza a cada plataforma por su NOMBRE DE CONTENEDOR
+#     (web-api:8081, agenda-api:8083, ...) y no por "localhost", que dentro de
+#     un contenedor apunta al propio contenedor.
+#   - node_exporter corre con network_mode: host y pid: host. Necesita ver la
+#     red, los procesos y el disco REALES de la EC2, no los de un contenedor.
+#     Prometheus lo alcanza mediante el alias host.docker.internal.
+# =============================================================================
+
+name: observabilidad
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Prometheus: recolecta (pull) las métricas de las 6 plataformas, HAProxy y
+  # node_exporter cada 15 s, y evalúa las reglas de grabación y de alerta.
+  # ---------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.55.1          # versión fija: builds reproducibles
+    container_name: obs-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # ROTACIÓN DE DATOS (IL 2.1): se conservan 15 días o 5 GB, lo que ocurra
+      # primero. Con un disco de 30 GiB deja margen para logs y contenedores.
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=5GB
+      # Permite recargar la config sin reiniciar: curl -X POST :9090/-/reload
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+      - datos_prometheus:/prometheus          # la TSDB sobrevive a reinicios
+    ports:
+      - "9090:9090"   # en el Security Group: SOLO desde la IP del ingeniero
+    extra_hosts:
+      # Alias hacia la propia EC2, para llegar a node_exporter (red del host)
+      - "host.docker.internal:host-gateway"
+    networks: [andys]
+    labels:
+      # Etiquetas de contenedor alineadas con la taxonomía FinOps (finops/)
+      cc.proyecto: "andys-observabilidad"
+      cc.componente: "metricas"
+
+  # ---------------------------------------------------------------------------
+  # Grafana: visualización. Datasources y los 3 dashboards se aprovisionan
+  # desde archivos (infraestructura como código): al levantar el contenedor
+  # ya están listos, sin clics manuales.
+  # ---------------------------------------------------------------------------
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: obs-grafana
+    restart: unless-stopped
+    environment:
+      # La contraseña NO se escribe aquí: se toma de un archivo .env local que
+      # está en .gitignore (ver .env.example).
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Define GRAFANA_ADMIN_PASSWORD en .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # Zona horaria de Chile para que las horas coincidan con la bitácora
+      GF_DATE_FORMATS_DEFAULT_TIMEZONE: "America/Santiago"
+      # Región del Learner Lab para el datasource de CloudWatch
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - datos_grafana:/var/lib/grafana
+    ports:
+      - "3000:3000"   # en el Security Group: SOLO desde la IP del ingeniero
+    depends_on: [prometheus]
+    networks: [andys]
+    labels:
+      cc.proyecto: "andys-observabilidad"
+      cc.componente: "visualizacion"
+
+  # ---------------------------------------------------------------------------
+  # node_exporter: métricas del sistema operativo de la EC2 (CPU, memoria,
+  # disco, red). Es el "exporter" de infraestructura (IL 2.2).
+  # ---------------------------------------------------------------------------
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: obs-node-exporter
+    restart: unless-stopped
+    network_mode: host      # ve las interfaces reales de la EC2 (eth0/ens5)
+    pid: host               # ve los procesos reales del host
+    command:
+      - --path.rootfs=/host # lee /proc, /sys y discos del host montado abajo
+      - --web.listen-address=:9100
+      # Ignora sistemas de archivos virtuales de Docker para no ensuciar
+      # las métricas de disco con capas overlay.
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+)($|/)
+    volumes:
+      - /:/host:ro,rslave
+    labels:
+      cc.proyecto: "andys-observabilidad"
+      cc.componente: "exporter"
+
+networks:
+  # Red creada por el docker-compose del caso (proyecto "demo", red "andys").
+  # external: true => no la crea ni la borra este compose, solo se une a ella.
+  andys:
+    name: demo_andys
+    external: true
+
+volumes:
+  datos_prometheus:
+  datos_grafana:

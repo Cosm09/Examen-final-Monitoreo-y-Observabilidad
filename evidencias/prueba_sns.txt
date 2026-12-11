@@ -1,0 +1,10 @@
+Prueba adicional de notificación SNS (después de confirmar la suscripción por correo).
+Se volvió a activar agenda_silenciosa con tráfico de horario comercial durante 4 minutos.
+
+agenda_silenciosa localhost:8083 ACTIVADO
+Thu Dec 10 23:07:29 UTC 2026
+agenda_silenciosa localhost:8083 desactivado
+Thu Dec 10 23:11:29 UTC 2026
+
+Alarma AndysMotors-CRITICA-Agenda-AgendamientosNoGuardados: OK -> ALARM a las 23:09:02 UTC
+(1 min 33 s después de activar la falla). Datapoints: 22 (23:07) y 26 (23:08) agendamientos descartados.

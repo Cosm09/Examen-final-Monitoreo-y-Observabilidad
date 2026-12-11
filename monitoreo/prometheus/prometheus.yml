@@ -1,0 +1,103 @@
+# =============================================================================
+#  prometheus.yml - Andys Motors (EFT ADY1103)
+#  Cada línea está comentada para dejar trazabilidad de la decisión técnica.
+# =============================================================================
+
+global:
+  # Cada 15 s se consulta /metrics de cada target. Es el estándar de la
+  # industria: suficiente resolución para detectar una falla en 1-2 minutos
+  # sin cargar a las plataformas ni inflar el almacenamiento.
+  scrape_interval: 15s
+  # Si un target no responde en 10 s, el scrape se marca como fallido
+  # (up == 0). Debe ser menor que scrape_interval.
+  scrape_timeout: 10s
+  # Cada 15 s se evalúan las reglas de grabación y de alerta.
+  evaluation_interval: 15s
+  # Etiquetas que se agregan a TODAS las series. Sirven para distinguir
+  # ambientes y para alinear con la taxonomía de tags FinOps de AWS.
+  external_labels:
+    empresa: andys-motors
+    ambiente: produccion-simulada
+    region: us-east-1
+
+# Archivos de reglas: recording rules (precálculo de KPIs y pérdidas en CLP)
+# y alerting rules (umbrales derivados de los SLO del post-mortem).
+rule_files:
+  - /etc/prometheus/rules/recording.yml
+  - /etc/prometheus/rules/alertas.yml
+
+scrape_configs:
+
+  # ---------------------------------------------------------------------------
+  # 1) El propio Prometheus: si deja de reportarse, nos quedamos ciegos.
+  # ---------------------------------------------------------------------------
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]   # aquí sí es localhost: es él mismo
+        labels:
+          capa: monitoreo
+
+  # ---------------------------------------------------------------------------
+  # 2) Infraestructura de la EC2 vía node_exporter (red del host).
+  #    host.docker.internal se resuelve a la IP de la EC2 gracias a
+  #    extra_hosts: host-gateway en el docker-compose.
+  # ---------------------------------------------------------------------------
+  - job_name: node
+    static_configs:
+      - targets: ["host.docker.internal:9100"]
+        labels:
+          capa: infraestructura
+          instancia: andys-motors-ec2   # nombre legible en lugar de IP:puerto
+
+  # ---------------------------------------------------------------------------
+  # 3) Las seis plataformas de negocio. Un solo job con varias targets: todas
+  #    exponen el mismo formato (prom-client de Node.js) en /metrics.
+  #    Se alcanzan por nombre de contenedor dentro de la red demo_andys.
+  #    Cada target recibe la etiqueta "plataforma" y "criticidad"; la
+  #    criticidad sale del caso (CRM, ventas y pagos son críticos en horario
+  #    comercial) y se usa para priorizar alertas.
+  # ---------------------------------------------------------------------------
+  - job_name: andys-plataformas
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["web-api:8081"]
+        labels: { plataforma: web, criticidad: alta }
+      - targets: ["stock-api:8082"]
+        labels: { plataforma: stock, criticidad: media }
+      - targets: ["agenda-api:8083"]
+        labels: { plataforma: agenda, criticidad: critica }
+      - targets: ["crm-api:8084"]
+        labels: { plataforma: crm, criticidad: critica }
+      - targets: ["pagos-api:8085"]
+        labels: { plataforma: pagos, criticidad: critica }
+      # El proveedor externo es simulado en el lab; en producción no se
+      # podría scrapear, pero su latencia igual se mide desde Pagos con
+      # dependencia_request_duration_seconds{destino="gateway-externo"}.
+      - targets: ["gateway-externo:8086"]
+        labels: { plataforma: gateway, criticidad: alta, tercero: "si" }
+    metric_relabel_configs:
+      # Optimización de cardinalidad / costo de almacenamiento: se descartan
+      # las métricas internas de Node.js del garbage collector, que no se
+      # usan en ningún dashboard ni alerta.
+      - source_labels: [__name__]
+        regex: "nodejs_gc_duration_seconds_.*"
+        action: drop
+
+  # ---------------------------------------------------------------------------
+  # 4) HAProxy (exporter nativo en :8404/metrics): la vista del balanceador.
+  #    Es justamente la vista que estaba "en verde" durante el incidente; se
+  #    mantiene para contrastarla con las métricas de negocio.
+  # ---------------------------------------------------------------------------
+  - job_name: haproxy
+    static_configs:
+      - targets: ["haproxy:8404"]   # nombre del servicio en la red demo_andys
+        labels:
+          capa: borde
+    metric_relabel_configs:
+      # HAProxy expone cientos de series por frontend/backend/servidor.
+      # Solo se conservan las que usan los dashboards (respuestas HTTP,
+      # servidores activos, sesiones y estado de checks) => menos series,
+      # menos memoria y disco.
+      - source_labels: [__name__]
+        regex: "haproxy_(backend_http_responses_total|backend_active_servers|backend_current_sessions|server_check_status|frontend_http_requests_total|process_.*)"
+        action: keep

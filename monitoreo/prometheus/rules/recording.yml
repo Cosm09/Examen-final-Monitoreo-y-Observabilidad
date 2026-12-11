@@ -1,0 +1,147 @@
+# =============================================================================
+#  Reglas de grabación (recording rules) - Andys Motors
+#
+#  ¿Por qué? Precalcular cada 15 s los SLI y las pérdidas en CLP:
+#   - los dashboards consultan una serie ya calculada (más rápidos y livianos),
+#   - las alertas y los paneles usan EXACTAMENTE la misma fórmula,
+#   - la nomenclatura nivel:métrica:operación es la convención de Prometheus.
+#
+#  Ventana de 5m: con scrape de 15 s da 20 muestras, suficiente para que
+#  rate() sea estable sin esconder una falla más de un par de minutos.
+# =============================================================================
+
+groups:
+
+  # ---------------------------------------------------------------------------
+  # SLI técnicos (RED) por plataforma. Base del dashboard de Infraestructura.
+  # Se excluyen /metrics y /health: son peticiones de monitoreo, no de
+  # clientes, y "maquillarían" la disponibilidad y la latencia.
+  # ---------------------------------------------------------------------------
+  - name: andys_sli_tecnicos
+    rules:
+      # Tasa de peticiones por segundo de clientes, por plataforma
+      - record: andys:http_peticiones:rate5m
+        expr: |
+          sum by (servicio) (
+            rate(http_requests_total{job="andys-plataformas", route!~"/metrics|/health"}[5m])
+          )
+
+      # SLI de DISPONIBILIDAD = respuestas no-5xx / respuestas totales
+      # (definición textual de la sección 2.3 del post-mortem)
+      - record: andys:disponibilidad:ratio_rate5m
+        expr: |
+          sum by (servicio) (rate(http_requests_total{job="andys-plataformas", route!~"/metrics|/health", status_code!~"5.."}[5m]))
+          /
+          sum by (servicio) (rate(http_requests_total{job="andys-plataformas", route!~"/metrics|/health"}[5m]))
+
+      # SLI de LATENCIA = p95 por plataforma (SLO <= 2 s, SLA <= 3 s)
+      # Se agrega por (servicio, le) ANTES de histogram_quantile: es la forma
+      # correcta y optimizada de combinar histogramas de varias rutas.
+      - record: andys:latencia_p95:segundos5m
+        expr: |
+          histogram_quantile(0.95,
+            sum by (servicio, le) (
+              rate(http_request_duration_seconds_bucket{job="andys-plataformas", route!~"/metrics|/health"}[5m])
+            )
+          )
+
+      # Latencia p95 de las DEPENDENCIAS vistas desde quien llama. Aísla si el
+      # culpable es el proveedor externo y no nuestra infraestructura.
+      - record: andys:dependencia_latencia_p95:segundos5m
+        expr: |
+          histogram_quantile(0.95,
+            sum by (destino, le) (rate(dependencia_request_duration_seconds_bucket[5m]))
+          )
+
+  # ---------------------------------------------------------------------------
+  # SLI de NEGOCIO. Lo que el post-mortem no pudo ver.
+  # "or vector(0)" evita que la serie desaparezca cuando un contador aún no
+  # existe (por ejemplo, antes del primer pago rechazado).
+  # ---------------------------------------------------------------------------
+  - name: andys_sli_negocio
+    rules:
+      - record: andys:agendamientos_solicitados:rate5m
+        expr: sum(rate(agendamientos_solicitados_total[5m]))
+
+      - record: andys:agendamientos_confirmados:rate5m
+        expr: sum(rate(agendamientos_confirmados_total[5m])) or vector(0)
+
+      # SLI de ÉXITO DE NEGOCIO (SLO >= 99 %, SLA >= 98 %)
+      - record: andys:agenda_exito:ratio_rate5m
+        expr: andys:agendamientos_confirmados:rate5m / andys:agendamientos_solicitados:rate5m
+
+      # Proporción de oportunidades del CRM que quedan vinculadas a un cliente
+      - record: andys:crm_vinculacion:ratio_rate5m
+        expr: |
+          (sum(rate(oportunidades_vinculadas_total[5m])) or vector(0))
+          /
+          sum(rate(oportunidades_creadas_total[5m]))
+
+      # Proporción de pagos NO aprobados (rechazados + error). Normal: ~4-5 %
+      - record: andys:pagos_fallidos:ratio_rate5m
+        expr: |
+          (sum(rate(pagos_total{resultado!="aprobado"}[5m])) or vector(0))
+          /
+          sum(rate(pagos_total[5m]))
+
+      # Monto aprobado por minuto en CLP (ingreso que efectivamente entra)
+      - record: andys:monto_aprobado_clp:rate1m
+        expr: sum(rate(monto_transado_clp_total[5m])) * 60
+
+  # ---------------------------------------------------------------------------
+  # PÉRDIDA EN CLP POR MINUTO (AC-3). Parámetros de la sección 4.2 del
+  # post-mortem: margen CLP 1.332.000 x conversión del evento.
+  #   rate()  da eventos/segundo  -> x 60 = eventos/minuto -> x valor = CLP/min
+  #   clamp_min(..., 0) evita "pérdidas negativas" por desfases de scrape.
+  # ---------------------------------------------------------------------------
+  - name: andys_perdidas_clp
+    rules:
+      # Agendamientos solicitados que no se confirmaron x CLP 279.720
+      - record: andys:perdida_agenda_clp:rate1m
+        expr: |
+          clamp_min(
+            andys:agendamientos_solicitados:rate5m - andys:agendamientos_confirmados:rate5m
+          , 0) * 60 * 279720
+
+      # Oportunidades creadas sin vincular x CLP 186.480
+      - record: andys:perdida_crm_clp:rate1m
+        expr: |
+          clamp_min(
+            sum(rate(oportunidades_creadas_total[5m]))
+            - (sum(rate(oportunidades_vinculadas_total[5m])) or vector(0))
+          , 0) * 60 * 186480
+
+      # Pagos fallidos POR SOBRE la tasa normal de 4 %, x 22 % de abandono
+      # (observado en el post-mortem) x CLP 1.132.200
+      - record: andys:perdida_pagos_clp:rate1m
+        expr: |
+          clamp_min(
+            (sum(rate(pagos_total{resultado!="aprobado"}[5m])) or vector(0))
+            - 0.04 * sum(rate(pagos_total[5m]))
+          , 0) * 0.22 * 60 * 1132200
+
+      - record: andys:perdida_total_clp:rate1m
+        expr: |
+          (andys:perdida_agenda_clp:rate1m or vector(0))
+          + (andys:perdida_crm_clp:rate1m or vector(0))
+          + (andys:perdida_pagos_clp:rate1m or vector(0))
+
+  # ---------------------------------------------------------------------------
+  # COSTO DE LA OBSERVABILIDAD (AC-3 / AC-7). Constantes que vienen de la
+  # proyección finops/proyeccion_financiera.py (precios on-demand de AWS,
+  # us-east-1, 1 USD = CLP 950). Se publican como series para poder ponerlas
+  # en el MISMO panel que la pérdida y compararlas en la misma unidad.
+  # Si cambia la proyección, se actualizan aquí y se recarga Prometheus.
+  # ---------------------------------------------------------------------------
+  - name: andys_costo_observabilidad
+    interval: 1m
+    rules:
+      # 49,32 USD/mes x 950 = CLP 46.854 al mes en AWS
+      - record: andys:costo_observabilidad_aws_clp:mensual
+        expr: vector(46854)
+      # Costo total año 1 (AWS + mantención + implementación) / 12
+      - record: andys:costo_observabilidad_total_clp:mensual
+        expr: vector(230185)
+      # Costo AWS por minuto (46.854 / 43.800 min) para comparar con la pérdida
+      - record: andys:costo_observabilidad_aws_clp:rate1m
+        expr: vector(1.07)
