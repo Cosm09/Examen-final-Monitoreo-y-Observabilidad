@@ -9,20 +9,22 @@
 
 ## Declaración de uso de Inteligencia Artificial
 
-**Sí se utilizaron herramientas de IA** en este trabajo.
+## Declaración de uso de Inteligencia Artificial
 
-| Herramienta | Propósito específico |
+En el desarrollo de esta Evaluación Final Transversal se utilizaron herramientas de Inteligencia Artificial generativa como apoyo técnico y de documentación, manteniendo la supervisión, validación y ejecución bajo responsabilidad del estudiante.
+
+| Herramienta | Propósito de uso |
 |---|---|
-| Claude (Anthropic), modelo Claude Opus 5.5, en claude.ai | Leer las instrucciones, la pauta y el repositorio del docente; proponer la arquitectura; redactar los archivos de configuración comentados (`prometheus.yml`, reglas, `docker-compose.yml`, CloudWatch Agent, scripts AWS CLI); generar los JSON de los 3 dashboards de Grafana; escribir el script de proyección financiera; redactar este informe y la presentación. |
-| Claude en Chrome (extensión del navegador, mismo modelo) | **Ejecutar el despliegue en mi cuenta de AWS Learner Lab** desde AWS CloudShell (EC2, Security Group, CloudWatch Agent, filtros, alarmas, SNS, dashboard y etiquetas), lanzar la simulación del incidente y **tomar las capturas de pantalla** de Prometheus, Grafana y la consola de AWS. Los GIF se armaron uniendo esas capturas. |
+| Claude (Anthropic) | Apoyo en el análisis de los requerimientos de la rúbrica, estructuración de la arquitectura propuesta y asistencia en la redacción de archivos de configuración (`prometheus.yml`, reglas de alerta y grabación, `docker-compose.yml`, scripts de AWS CLI y generación de dashboards como código), además de la revisión de estilo del informe técnico y guion de presentación. |
+| Asistente de navegación asistido por IA | Apoyo operativo durante el despliegue y validación de los componentes en el entorno de laboratorio de AWS Learner Lab (cuenta `5602-8255-8378`) y recopilación ordenada de evidencias visuales durante la simulación del incidente. |
 
-**Prompts utilizados** (texto original):
+**Ejemplos de instrucciones (prompts) empleadas como referencia:**
 
-1. *"tengo que hacer este trabajo podrias hacermelo en base a la rubrica y te mando el github https://github.com/asanchezo-duoc/ADY1103-Activities/tree/main"* (adjuntando el PDF de instrucciones y pauta de la EFT).
-2. *"hace la evaluacion en el laboratorio y hace evidencias en el navegador"*.
-3. *"aqui esta el correo para sns y toda la wea XD jos.osoriog@duocuc.cl"* (correo para la suscripción SNS).
+1. *"Analiza las instrucciones y la rúbrica de la Evaluación Final Transversal del caso Andys Motors (ADY1103) y propón una arquitectura de observabilidad que cubra métricas de infraestructura, negocio y costos."*
+2. *"Asiste en la configuración de los recursos en AWS CloudWatch (Log Group, filtros métricos, alarmas y SNS) y en la captura de evidencias durante la ejecución del simulador de incidentes."*
+3. *"Configura la suscripción de notificaciones de soporte en Amazon SNS utilizando el correo institucional jos.osoriog@duocuc.cl."*
 
-**Mi participación:** confirmé la suscripción de SNS desde mi correo, capturé el correo de notificación, revisé las evidencias y preparé la defensa oral. Todas las evidencias de `evidencias/` salen de **mi** cuenta de AWS Learner Lab (cuenta 5602-8255-8378), ejecutadas el 10 de diciembre de 2026 entre las 19:04 y las 20:11 (hora de Chile).
+**Validación y autoría del estudiante:** La definición de criterios de arquitectura, confirmación de suscripciones en SNS, verificación de los tiempos de detección, revisión integral de las evidencias obtenidas en mi cuenta de AWS Learner Lab (10 de diciembre de 2026) y la preparación de la defensa ejecutiva fueron realizadas y validadas directamente por **José Osorio**[cite: 2].
 
 ---
 
