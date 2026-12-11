@@ -83,7 +83,7 @@ Usa la terminal de la EC2 (tiene el rol del Learner Lab):
 ```bash
 cd ~/eft/cloudwatch
 export EMAIL_SOPORTE="tu-correo@duocuc.cl"      # el correo que recibirá las alarmas
-export TAG_RESPONSABLE="hernan.torres"
+export TAG_RESPONSABLE="jose.osorio"
 chmod +x *.sh
 
 ./01-log-group.sh            # Log Group con tags y retención de 30 días

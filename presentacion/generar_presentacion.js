@@ -25,7 +25,7 @@ const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 pres.title = "Plan de observabilidad Andys Motors";
-pres.author = "Hernán Torres Mancilla";
+pres.author = "José Osorio";
 const C = pres.SchemeColor;
 
 // ---------- Layouts ----------
@@ -102,7 +102,7 @@ function placeholderEvidencia(slide, x, y, w, h, archivo, nombre) {
   pres.addSection({ title: "Apertura" });
   let s = pres.addSlide({ masterName: "PORTADA", sectionTitle: "Apertura" });
   s.addText("De 3 horas a 3 minutos", { placeholder: "title" });
-  s.addText("Plan de observabilidad para Andys Motors tras el incidente INC-2026-1114\nHernán Torres Mancilla · Ingeniero de Observabilidad e Infraestructura · ADY1103", { placeholder: "body" });
+  s.addText("Plan de observabilidad para Andys Motors tras el incidente INC-2026-1114\nJosé Osorio · Ingeniero de Observabilidad e Infraestructura · ADY1103", { placeholder: "body" });
   // motivo semáforo
   [["accent1", 0], ["accent2", 1], ["accent3", 2]].forEach(([c, i]) =>
     s.addShape(pres.shapes.OVAL, { x: 0.8 + i * 0.55, y: 1.45, w: 0.4, h: 0.4, fill: { color: C[c] }, line: { color: C[c] }, objectName: "semaforo-" + i }));
@@ -341,7 +341,7 @@ function placeholderEvidencia(slide, x, y, w, h, archivo, nombre) {
   s.addText("Cada peso de observabilidad tiene dueño y está optimizado", { placeholder: "title" });
   circuloIcono(s, I.etiqueta, 0.6, 1.5, 0.75, C.accent4, "tags");
   tx(s, "Taxonomía de etiquetas en todos los recursos", { x: 1.55, y: 1.5, w: 5, h: 0.75, fontSize: 18, bold: true, color: C.text1, valign: "middle", margin: 0 });
-  const tags = [["Proyecto", "andys-motors"], ["Ambiente", "produccion-simulada"], ["CentroCosto", "TI-Observabilidad"], ["Componente", "logs · alarmas · notificaciones…"], ["Criticidad", "critica · alta · media"], ["Responsable", "hernan.torres"]];
+  const tags = [["Proyecto", "andys-motors"], ["Ambiente", "produccion-simulada"], ["CentroCosto", "TI-Observabilidad"], ["Componente", "logs · alarmas · notificaciones…"], ["Criticidad", "critica · alta · media"], ["Responsable", "jose.osorio"]];
   s.addTable(tags.map(([k, v]) => [{ text: k, options: { bold: true, fontSize: 14, color: C.text1, fontFace: "Courier New" } }, { text: v, options: { fontSize: 14, color: C.text2 } }]),
     { x: 0.6, y: 2.5, w: 5.9, colW: [2.2, 3.7], rowH: 0.5, border: { type: "solid", pt: 0.5, color: "D0D4D9" }, valign: "middle", objectName: "tabla-tags" });
   tx(s, "EC2 + volúmenes EBS + ENI + Security Group + Log Group + SNS + alarmas", { x: 0.6, y: 5.65, w: 5.9, h: 0.7, fontSize: 13, italic: true, color: C.accent5, margin: 0 });

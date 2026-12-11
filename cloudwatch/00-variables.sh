@@ -24,7 +24,7 @@ export CW_DASHBOARD="AndysMotors-Incidente-Unificado"
 export TAG_PROYECTO="andys-motors"
 export TAG_AMBIENTE="produccion-simulada"
 export TAG_CENTRO_COSTO="TI-Observabilidad"
-export TAG_RESPONSABLE="${TAG_RESPONSABLE:-hernan.torres}"
+export TAG_RESPONSABLE="${TAG_RESPONSABLE:-jose.osorio}"
 export TAG_EVALUACION="EFT-ADY1103"
 
 # Formatos que piden las distintas APIs de AWS para las mismas etiquetas:

@@ -2,7 +2,7 @@
 
 **Evaluación Final Transversal · ADY1103 Monitoreo y Observabilidad**
 **Rol:** Ingeniero de Observabilidad e Infraestructura
-**Estudiante:** Hernán Torres Mancilla
+**Estudiante:** José Osorio
 **Fecha:** diciembre de 2026
 
 ---
