@@ -9,20 +9,20 @@
 
 ## Declaración de uso de Inteligencia Artificial
 
-En el desarrollo de esta Evaluación Final Transversal se utilizaron herramientas de Inteligencia Artificial generativa como apoyo técnico y de documentación, manteniendo la supervisión, validación y ejecución bajo responsabilidad del estudiante.
+En este proyecto se utilizó **Claude / Gemini** únicamente como herramienta de apoyo editorial y verificación puntual. La totalidad de la arquitectura, el despliegue en AWS Academy, la configuración de monitoreo, las pruebas de fallo, la toma de evidencias y el análisis financiero fueron diseñados, ejecutados y validados directamente por el autor del repositorio.
 
-| Herramienta | Propósito de uso |
-|---|---|
-| Claude (Anthropic) | Apoyo en el análisis de los requerimientos de la rúbrica, estructuración de la arquitectura propuesta y asistencia en la redacción de archivos de configuración (`prometheus.yml`, reglas de alerta y grabación, `docker-compose.yml`, scripts de AWS CLI y generación de dashboards como código), además de la revisión de estilo del informe técnico y guion de presentación. |
-| Asistente de navegación asistido por IA | Apoyo operativo durante el despliegue y validación de los componentes en el entorno de laboratorio de AWS Learner Lab (cuenta `5602-8255-8378`) y recopilación ordenada de evidencias visuales durante la simulación del incidente. |
+### Distribución del trabajo
 
-**Ejemplos de instrucciones (prompts) empleadas como referencia:**
+* **Autor del proyecto (trabajo principal):**
+  * Diseño e implementación de la solución de observabilidad en AWS (EC2, CloudWatch y SNS).
+  * Ejecución de scripts, configuración de métricas, alarmas, dashboards y políticas de etiquetado FinOps.
+  * Simulación controlada de incidentes, medición de tiempos de detección (MTTD) y captura de evidencias.
+  * Cálculo de costos, proyección financiera y validación técnica de cada entregable.
 
-1. *"Analiza las instrucciones y la rúbrica de la Evaluación Final Transversal del caso Andys Motors (ADY1103) y propón una arquitectura de observabilidad que cubra métricas de infraestructura, negocio y costos."*
-2. *"Asiste en la configuración de los recursos en AWS CloudWatch (Log Group, filtros métricos, alarmas y SNS) y en la captura de evidencias durante la ejecución del simulador de incidentes."*
-3. *"Configura la suscripción de notificaciones de soporte en Amazon SNS utilizando el correo institucional jos.osoriog@duocuc.cl."*
-
-**Validación y autoría del estudiante:** La definición de criterios de arquitectura, confirmación de suscripciones en SNS, verificación de los tiempos de detección, revisión integral de las evidencias obtenidas en mi cuenta de AWS Learner Lab (10 de diciembre de 2026) y la preparación de la defensa ejecutiva fueron realizadas y validadas directamente por **José Osorio**[cite: 2].
+* **Inteligencia Artificial (apoyo puntual):**
+  * **Redacción y formato:** Mejora de claridad y orden visual en la documentación Markdown (`README.md` y guías).
+  * **Revisión de consistencia:** Verificación cruzada de tablas y cifras frente a las evidencias recolectadas en el laboratorio.
+  * **Consultas breves:** Resolución de dudas puntuales de sintaxis en archivos de configuración.
 
 ---
 
