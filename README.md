@@ -9,8 +9,6 @@
 
 ## Declaración de uso de Inteligencia Artificial
 
-## Declaración de uso de Inteligencia Artificial
-
 En el desarrollo de esta Evaluación Final Transversal se utilizaron herramientas de Inteligencia Artificial generativa como apoyo técnico y de documentación, manteniendo la supervisión, validación y ejecución bajo responsabilidad del estudiante.
 
 | Herramienta | Propósito de uso |
